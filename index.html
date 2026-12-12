@@ -9,7 +9,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--navy);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 #map{position:absolute;inset:0;background:var(--navy)}
-.leaflet-tile-pane{filter:brightness(.85) sepia(.35) hue-rotate(185deg) saturate(1.6)}
+.t-osm{filter:invert(1) hue-rotate(185deg) brightness(.62) contrast(1.15) saturate(.55)}.t-esri{filter:brightness(.9) sepia(.4) hue-rotate(185deg) saturate(2)}
 .leaflet-container{font:inherit;background:var(--navy)}
 .leaflet-control-attribution{background:#0b1630aa!important;color:var(--mute)!important}.leaflet-control-attribution a{color:var(--mute)!important}
 .leaflet-bar a{background:var(--navy2);color:var(--ink);border-color:var(--line)}
@@ -85,7 +85,7 @@ textarea{width:100%;min-height:60px;resize:vertical}
   <h2>Legenda</h2>
   <div class="legend" id="legend"></div>
   <h2>Mapa</h2>
-  <div class="row"><select id="base" aria-label="Fundo do mapa"><option value="dark_all">Ruas com nomes</option><option value="dark_nolabels">Limpo (sem nomes)</option></select></div>
+  <div class="row"><select id="base" aria-label="Fundo do mapa"><option value="ruas">Ruas com nomes</option><option value="limpo">Limpo (sem nomes)</option></select></div>
   <div class="row" style="margin-top:8px"><select id="fCity" aria-label="Ir para cidade"><option value="">Ir para…</option><option value="all">Toda a federação</option></select></div>
   <h2>Dados</h2>
   <div class="row"><button id="bExport">Copiar dados</button><button id="bImport">Colar dados</button></div>
@@ -111,8 +111,9 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(conns))}catch(e){}};
 const map=L.map('map',{zoomControl:false,zoomSnap:.25,preferCanvas:false}).setView([-22.86,-47.12],11);
 L.control.zoom({position:'bottomright'}).addTo(map);
 let tiles;
-function setBase(v){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer(`https://{s}.basemaps.cartocdn.com/${v}/{z}/{x}/{y}{r}.png`,{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(map)}
-setBase('dark_all');base.onchange=()=>setBase(base.value);
+const BASES={ruas:['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'t-osm',attribution:'© OpenStreetMap'}],limpo:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,className:'t-esri',attribution:'© Esri · © OpenStreetMap'}]};
+function setBase(v){if(tiles)map.removeLayer(tiles);tiles=L.tileLayer(...BASES[v]).addTo(map)}
+setBase('ruas');base.onchange=()=>setBase(base.value);
 
 // municípios
 const withCh=new Set(NODES.map(n=>n.cidade));
