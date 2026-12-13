@@ -69,8 +69,14 @@ textarea{width:100%;min-height:60px;resize:vertical}
 <div id="map"></div>
 <div class="panel" id="panel">
   <h1>Intercâmbios entre UMPs</h1>
-  <p class="sub">Federação de UMPs · Presbitério de Campinas · protótipo visual</p>
-  <div class="row"><button id="bConn" class="gold">+ Nova conexão</button><button id="bTour">▶ Animar</button></div>
+  <p class="sub">Federação de UMPs · Presbitério de Campinas</p>
+  <div class="card" id="auth" style="margin:8px 0">
+    <div id="authOut"><div class="small">Entre para criar ou editar conexões.</div>
+      <div class="row" style="margin-top:6px"><input id="authEmail" type="email" placeholder="seu e-mail" autocomplete="email" style="flex:1;min-width:0"><button class="gold" id="authGo">Entrar</button></div></div>
+    <div id="authIn" hidden><span class="small" id="authWho"></span> <button id="authOutBtn" style="margin-left:6px">Sair</button></div>
+    <div class="small" id="authMsg" style="margin-top:4px"></div>
+  </div>
+  <div class="row"><button id="bConn" class="gold" hidden>+ Nova conexão</button><button id="bTour">▶ Animar</button></div>
   <div class="hint" id="hint" hidden></div>
   <div id="editor" hidden>
     <h2>Nível de relacionamento</h2>
@@ -88,12 +94,13 @@ textarea{width:100%;min-height:60px;resize:vertical}
   <div class="row"><select id="base" aria-label="Fundo do mapa"><option value="ruas">Ruas com nomes</option><option value="limpo">Limpo (sem nomes)</option></select></div>
   <div class="row" style="margin-top:8px"><select id="fCity" aria-label="Ir para cidade"><option value="">Ir para…</option><option value="all">Toda a federação</option></select></div>
   <h2>Dados</h2>
-  <div class="row"><button id="bExport">Copiar dados</button><button id="bImport">Colar dados</button></div>
-  <div class="row" style="margin-top:8px"><button id="bReset">Restaurar exemplos</button><button id="bClear">Apagar tudo</button></div>
-  <p class="small" style="margin-top:10px">As conexões ficam salvas neste navegador. Os níveis dos exemplos são fictícios; as ligações da UMP Shalom vêm do slide "Intercâmbios".</p>
+  <div class="row"><button id="bExport">Copiar dados</button><button id="bImport" hidden>Colar dados</button></div>
+  <div class="row" style="margin-top:8px"><button id="bMigrate" hidden>Enviar conexões salvas neste navegador</button></div>
+  <p class="small" style="margin-top:10px">As conexões ficam salvas no banco de dados da Federação: todos veem o mesmo mapa. Só a diretoria e os presidentes de UMP podem editar.</p>
   <div id="io" hidden><textarea id="ioText"></textarea><div class="row" style="margin-top:6px"><button class="gold" id="ioOk">Aplicar</button><button id="ioClose">Fechar</button></div></div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
 const NODES=[{"id":"1","nome":"IP Aliança","ini":"ALI","tipo":"Igreja","cidade":"Campinas","end":"R. Dr. Alves do Banho, 722 – São Bernardo, Campinas – CEP 13030-580","pastores":"Rev. Raphael de Oliveira Delfino – Eleito","lat":-22.9276816,"lng":-47.0739091,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9276816,-47.0739091","aprox":false},{"id":"2","nome":"IP Barão Geraldo","ini":"BG","tipo":"Igreja","cidade":"Campinas","end":"R. Francisco Andreo Aledo, 141 – Barão Geraldo, Campinas – CEP 13084-200","pastores":"Rev. Daniel Castro Alves – Eleito, reeleito 2027-2031; Rev. Jônatas Alves de Oliveira – Auxiliar; Rev. Natã Ventura Dutra – Auxiliar","lat":-22.8210801,"lng":-47.0836103,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8210801,-47.0836103","aprox":false},{"id":"3","nome":"IP Betânia","ini":"BET","tipo":"Igreja","cidade":"Hortolândia","end":"R. Profa. Paulina Rosa, 236 – Jd. Santa Rita de Cássia, Hortolândia – CEP 13186-292","pastores":"Rev. Guilherme Morais Foregato – Evangelista","lat":-22.8789018,"lng":-47.1947132,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8789018,-47.1947132","aprox":false},{"id":"4","nome":"IP Campinas","ini":"CAM","tipo":"Igreja","cidade":"Campinas","end":"R. General Osório, 619 – Centro, Campinas – CEP 13010-110","pastores":"Rev. Carlos Eduardo Aranha Neto – Eleito 2025-2029; Rev. Ruben Felipe Machado – Auxiliar; Lic. Yago Rodrigo Santos Ferrari","lat":-22.9053452,"lng":-47.0637901,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9053452,-47.0637901","aprox":false},{"id":"5","nome":"IP Esmeraldina","ini":"ESM","tipo":"Igreja","cidade":"Campinas","end":"R. Marinês Carichio Bosseli de Souza, 879 – Jd. Esmeraldina, Campinas – CEP 13090-605","pastores":"Rev. Silvano Oseias de Souza – Evangelista","lat":-22.9350711,"lng":-47.0090972,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9350711,-47.0090972","aprox":false},{"id":"6","nome":"IP Filadélfia","ini":"FIL","tipo":"Igreja","cidade":"Campinas","end":"R. Dário Freire Meireles, 728 – Jd. Santa Mônica, Campinas – CEP 13082-045","pastores":"Rev. Adilson Ferreira de Carvalho Lima – Evangelista","lat":-22.8559598,"lng":-47.1074125,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8559598,-47.1074125","aprox":false},{"id":"7","nome":"IP Hortolândia","ini":"HOR","tipo":"Igreja","cidade":"Hortolândia","end":"Av. Amélia Basso Beda, 140 – Vila Real, Hortolândia – CEP 13183-160","pastores":"Rev. Renato Miguel da Silva – Evangelista","lat":-22.859879,"lng":-47.2201048,"maps":"https://www.google.com/maps/search/?api=1&query=-22.859879,-47.2201048","aprox":false},{"id":"8","nome":"IP Central Itapira","ini":"ITA","tipo":"Igreja","cidade":"Itapira","end":"R. Campos Salles, 92 – Centro, Itapira – CEP 13970-170","pastores":"Rev. Gerson Leite de Moraes – Efetivo, pedido p/ 2027-28; Rev. Wilson Emerick de Souza – Auxiliar até fim de 2026","lat":-22.4379303,"lng":-46.8216562,"maps":"https://www.google.com/maps/search/?api=1&query=-22.4379303,-46.8216562","aprox":false},{"id":"9","nome":"IP Jd. Aeroporto","ini":"AER","tipo":"Igreja","cidade":"Campinas","end":"R. Irene Palma, 317 – Chácara São José, Campinas – CEP 13054-069","pastores":"Rev. Claudinei de Oliveira Berigo – Evangelista","lat":-22.9688315,"lng":-47.1305849,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9688315,-47.1305849","aprox":false},{"id":"10","nome":"IP Jd. Conceição","ini":"CON","tipo":"Igreja","cidade":"Campinas","end":"R. Circolo Italiani Uniti, 113 – Jd. Conceição, Campinas – CEP 13091-090","pastores":"Rev. Tiago Machado Silva Rodrigues – Evangelista","lat":-22.8730686,"lng":-47.029914,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8730686,-47.029914","aprox":false},{"id":"11","nome":"IP Jd. Eulina","ini":"EUL","tipo":"Igreja","cidade":"Campinas","end":"R. Guido Segalho, 863 – Jd. Eulina, Campinas – CEP 13063-020","pastores":"Rev. Naor Vilas Boas – Evangelista","lat":-22.8915365,"lng":-47.1103279,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8915365,-47.1103279","aprox":false},{"id":"12","nome":"IP Jd. Flamboyant","ini":"FLA","tipo":"Igreja","cidade":"Campinas","end":"R. Natividade da Serra, 180 – Chácara da Barra, Campinas – CEP 13090-762","pastores":"Rev. Adalberto Leandro da Conceição – Evangelista","lat":-22.8860079,"lng":-47.0412281,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8860079,-47.0412281","aprox":false},{"id":"13","nome":"IP Jd. Garcia","ini":"GAR","tipo":"Igreja","cidade":"Campinas","end":"R. Miguel Couto, 175 – Jd. Garcia, Campinas – CEP 13061-141","pastores":"Rev. Celso Azor Sotero – Eleito, reeleito 2027-2030","lat":-22.9067298,"lng":-47.1140405,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9067298,-47.1140405","aprox":false},{"id":"14","nome":"IP Jd. Guanabara","ini":"GUA","tipo":"Igreja","cidade":"Campinas","end":"R. Barbosa da Cunha, 562 – Jd. Guanabara, Campinas – CEP 13073-320","pastores":"Rev. Fernando Teixeira Arantes – Eleito; Rev. Ricardo Soares Mattos – Auxiliar; Rev. Daniel Porto Sellis – Auxiliar; Lic. Lucas Pedro dos Santos; Lic. Rogério Parreiras Silva","lat":-22.8895317,"lng":-47.0701445,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8895317,-47.0701445","aprox":false},{"id":"15","nome":"IP Jd. Licínia","ini":"LIC","tipo":"Igreja","cidade":"Campinas","end":"R. Prof. João Augusto de Toledo, 670 – Vila Proost de Souza, Campinas – CEP 13033-720","pastores":"Rev. Darci Pereira – Eleito","lat":-22.9059036,"lng":-47.0943112,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9059036,-47.0943112","aprox":false},{"id":"16","nome":"IP Maranata","ini":"MAR","tipo":"Igreja","cidade":"Hortolândia","end":"R. Osmar Antônio Meira, 200 – Jd. N. Sra. Fátima, Hortolândia – CEP 13185-305","pastores":"Rev. Pedro Alves da Cruz Júnior – Evangelista","lat":-22.898138,"lng":-47.1754663,"maps":"https://www.google.com/maps/search/?api=1&query=-22.898138,-47.1754663","aprox":false},{"id":"17","nome":"IP Matão","ini":"MAT","tipo":"Igreja","cidade":"Sumaré","end":"Av. Emília Pedro Bosco, 55 – Jd. Sta. Clara (Nova Veneza), Sumaré – CEP 13179-216","pastores":"Rev. Marcelo Menezes Silva – Evangelista, tempo parcial","lat":-22.8286179,"lng":-47.1635657,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8286179,-47.1635657","aprox":false},{"id":"18","nome":"IP Jd. Myrian","ini":"MYR","tipo":"Igreja","cidade":"Campinas","end":"R. Hermínio Ramos Catarino, 236 – Jd. Myrian, Campinas – CEP 13098-417","pastores":"Rev. Arthur Gonçalves Campos Lago – Evangelista","lat":-22.8147319,"lng":-47.0332309,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8147319,-47.0332309","aprox":false},{"id":"19","nome":"IP Monte Mor","ini":"MM","tipo":"Igreja","cidade":"Monte Mor","end":"Praça da Bandeira, 30 – Centro, Monte Mor – CEP 13190-000","pastores":"Rev. Antônio Luiz João – Evangelista; Rev. Lourival Gleidson dos Santos – Evangelista; Lic. Filipe Krüger João","lat":-22.9465448,"lng":-47.3161764,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9465448,-47.3161764","aprox":false},{"id":"20","nome":"IP Nova Aliança","ini":"NA","tipo":"Igreja","cidade":"Campinas","end":"R. São Matias, 345 – Vila Padre Anchieta, Campinas – CEP 13068-545","pastores":"Rev. Márcio Henrique Azevedo – Evangelista","lat":-22.8666842,"lng":-47.1497565,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8666842,-47.1497565","aprox":false},{"id":"21","nome":"IP N. Campos Elísios","ini":"CE","tipo":"Igreja","cidade":"Campinas","end":"R. Artur Nogueira, 163 – Jd. Novo Campos Elíseos, Campinas – CEP 13050-553","pastores":"Rev. Newton Afonso de Paula – Eleito","lat":-22.9429895,"lng":-47.0992766,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9429895,-47.0992766","aprox":false},{"id":"22","nome":"IP Pq. Industrial","ini":"IND","tipo":"Igreja","cidade":"Campinas","end":"R. José Pinto de Camargo, 90 – Pq. Industrial, Campinas – CEP 13031-407","pastores":"Rev. Alfredo Luiz da Costa Filho – Eleito","lat":-22.9185257,"lng":-47.0859833,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9185257,-47.0859833","aprox":false},{"id":"23","nome":"IP Pq. Taquaral","ini":"TAQ","tipo":"Igreja","cidade":"Campinas","end":"R. Paschoal Notte, 289 – Pq. Taquaral, Campinas – CEP 13087-380","pastores":"Rev. Marcos Patrick Fávero de Souza – Evangelista","lat":-22.8665732,"lng":-47.0649183,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8665732,-47.0649183","aprox":false},{"id":"24","nome":"IP Shalom","ini":"SHA","tipo":"Igreja","cidade":"Campinas","end":"R. Moraes Navarro, 250 – Vila Marieta, Campinas – CEP 13042-220","pastores":"Rev. Ricardo Berbet Porto – Evangelista; Rev. Noidy Barbosa de Souza – Evangelista","lat":-22.9258835,"lng":-47.0500362,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9258835,-47.0500362","aprox":false},{"id":"25","nome":"3ª IP Hortolândia","ini":"3ªH","tipo":"Igreja","cidade":"Hortolândia","end":"R. Almirante Barroso, 45 – Jd. Amanda, Hortolândia – CEP 13188-240","pastores":"Rev. Esdras Alexandre S. da Rocha – Evangelista","lat":-22.8942462,"lng":-47.2408475,"maps":"https://www.google.com/maps/search/?api=1&query=-22.8942462,-47.2408475","aprox":false},{"id":"C1","nome":"Cong. Calvário","ini":"CAL","tipo":"Congregação","cidade":"Paulínia","end":"Av. Severino Beraldo, 186 – Res. Marieta Dian, Paulínia – CEP 13140-000","pastores":"Rev. Iran Ribeiro dos Santos","lat":-22.7246656,"lng":-47.1859037,"maps":"https://www.google.com/maps/search/?api=1&query=-22.7246656,-47.1859037","aprox":false},{"id":"C2","nome":"Cong. Campo Grande","ini":"CG","tipo":"Congregação","cidade":"Campinas","end":"Campo Grande, Campinas (vai mudar para local central do bairro em 2027)","pastores":"Rev. Valter Matheus de Carvalho Silva (2027)","lat":-22.9562291,"lng":-47.1900779,"maps":"https://www.google.com/maps/search/?api=1&query=-22.9562291,-47.1900779","aprox":true},{"id":"C3","nome":"Cong. Jd. Paviotti","ini":"PAV","tipo":"Congregação","cidade":"Monte Mor","end":"Jd. Paviotti, Monte Mor","pastores":"Lic. Filipe Krüger João","lat":-22.914274,"lng":-47.2445835,"maps":"https://www.google.com/maps/search/?api=1&query=-22.914274,-47.2445835","aprox":true}];
@@ -103,10 +110,26 @@ const EXEMPLOS=[["24","1",4,"Exemplo (slide Intercâmbios)"],["24","5",3,"Exempl
 const KEY='ump-conexoes-v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const byId=Object.fromEntries(NODES.map(n=>[n.id,n]));
-let conns=[];
-try{conns=JSON.parse(localStorage.getItem(KEY))||null}catch(e){conns=null}
-if(!conns)conns=EXEMPLOS.map(([a,b,l,o])=>({a,b,l,o}));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(conns))}catch(e){}};
+// ===== Banco de dados (Supabase) =====
+// A chave abaixo é pública (publishable): sozinha não abre nada que as regras de segurança do banco bloqueiam.
+const SB_URL='https://yrhyukmhlrpqowjaqgbs.supabase.co', SB_KEY='sb_publishable_b7y1qPBGqUR9_z5yqBLTRA_eUTKhe_h';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+let conns=[], papel='anonimo', user=null;
+const ord=(a,b)=>a<b?[a,b]:[b,a];
+const fromRow=r=>({id:r.id,a:r.igreja_a,b:r.igreja_b,l:r.nivel,o:r.observacao||''});
+const toRow=c=>{const [a,b]=ord(c.a,c.b);return{igreja_a:a,igreja_b:b,nivel:c.l,observacao:c.o||null}};
+const canEdit=c=>papel==='diretoria'||(papel==='presidente'&&c&&(c.a===minhaIgreja||c.b===minhaIgreja))||(papel==='presidente'&&!c);
+let minhaIgreja=null;
+function aviso(t,ms=3500){hint.hidden=false;hint.textContent=t;clearTimeout(aviso._t);aviso._t=setTimeout(()=>{if(!mode)hint.hidden=true},ms)}
+async function carregar(){const {data,error}=await sb.from('conexoes').select('*').order('id');
+  if(error){aviso('Não foi possível carregar as conexões do banco: '+error.message,8000);return}
+  conns=data.map(fromRow);drawArcs()}
+async function dbSalvar(c){const row=toRow(c);
+  const q=c.id?sb.from('conexoes').update(row).eq('id',c.id).select().single():sb.from('conexoes').insert(row).select().single();
+  const {data,error}=await q;if(error){aviso('Erro ao salvar: '+error.message,8000);await carregar();return false}
+  Object.assign(c,fromRow(data));return true}
+async function dbExcluir(c){if(!c.id)return;const {error}=await sb.from('conexoes').delete().eq('id',c.id);
+  if(error){aviso('Erro ao excluir: '+error.message,8000);await carregar()}}
 
 const map=L.map('map',{zoomControl:false,zoomSnap:.25,preferCanvas:false}).setView([-22.86,-47.12],11);
 L.control.zoom({position:'bottomright'}).addTo(map);
@@ -157,7 +180,7 @@ function clickNode(id){
     if(!first){first=id;hint.textContent=`Origem: ${byId[id].nome}. Agora clique na igreja de destino.`;styleNodes();return}
     if(id===first)return;
     let i=conns.findIndex(c=>(c.a===first&&c.b===id)||(c.a===id&&c.b===first));
-    if(i<0){conns.push({a:first,b:id,l:3,o:''});i=conns.length-1;save();drawArcs(i)}
+    if(i<0){const c={a:first,b:id,l:3,o:''};if(!canEdit(c)){aviso('Você só pode criar conexões que envolvem a sua igreja.');stopConnect();return}conns.push(c);i=conns.length-1;drawArcs(i);dbSalvar(c)}
     stopConnect();openEditor(i);return}
   focus=focus===id?null:id;showInfo();drawArcs();
 }
@@ -174,14 +197,14 @@ let edLevel=3;
 lvBtns.innerHTML=LV.slice(1).map((v,i)=>`<button data-l="${i+1}">${i+1}<br>${v.t}</button>`).join('');
 lvBtns.onclick=e=>{const b=e.target.closest('button');if(!b)return;edLevel=+b.dataset.l;markLv()};
 const markLv=()=>[...lvBtns.children].forEach(b=>b.classList.toggle('on',+b.dataset.l===edLevel));
-function openEditor(i){editing=i;const c=conns[i];edLevel=c.l;markLv();edNote.value=c.o||'';edPair.innerHTML=`<b>${esc(byId[c.a].nome)}</b> ↔ <b>${esc(byId[c.b].nome)}</b>`;editor.hidden=false;focus=null;showInfo()}
+function openEditor(i){const c=conns[i];if(!canEdit(c)){focus=c.a;showInfo();drawArcs();return}editing=i;edLevel=c.l;markLv();edNote.value=c.o||'';edPair.innerHTML=`<b>${esc(byId[c.a].nome)}</b> ↔ <b>${esc(byId[c.b].nome)}</b>`;editor.hidden=false;focus=null;showInfo()}
 function closeEditor(){editor.hidden=true;editing=null}
-edSave.onclick=()=>{if(editing==null)return;conns[editing].l=edLevel;conns[editing].o=edNote.value.trim();save();closeEditor();drawArcs()};
-edDel.onclick=()=>{if(editing==null)return;conns.splice(editing,1);save();closeEditor();drawArcs()};
+edSave.onclick=async()=>{if(editing==null)return;const c=conns[editing];c.l=edLevel;c.o=edNote.value.trim();closeEditor();drawArcs();if(await dbSalvar(c))aviso('Conexão salva.')};
+edDel.onclick=()=>{if(editing==null)return;const [c]=conns.splice(editing,1);closeEditor();drawArcs();dbExcluir(c)};
 edCancel.onclick=closeEditor;
 
 function renderList(){connList.innerHTML=conns.map((c,i)=>`<li data-i="${i}"><span class="lv" style="width:${8+c.l*6}px;opacity:${.35+c.l*.13}"></span><span class="n">${esc(byId[c.a]?.nome)} ↔ ${esc(byId[c.b]?.nome)}<br><span class="small">${LV[c.l].t}${c.o?' · '+esc(c.o):''}</span></span><button class="x" data-del="${i}" aria-label="Excluir">✕</button></li>`).join('')||'<li class="small">Nenhuma conexão ainda.</li>'}
-connList.onclick=e=>{const d=e.target.closest('[data-del]');if(d){conns.splice(+d.dataset.del,1);save();drawArcs();return}const li=e.target.closest('li[data-i]');if(!li)return;const c=conns[+li.dataset.i];map.flyToBounds(L.latLngBounds([[byId[c.a].lat,byId[c.a].lng],[byId[c.b].lat,byId[c.b].lng]]),{padding:[120,120],duration:1.2});openEditor(+li.dataset.i)};
+connList.onclick=e=>{const d=e.target.closest('[data-del]');if(d){const c=conns[+d.dataset.del];if(!canEdit(c))return;conns.splice(+d.dataset.del,1);drawArcs();dbExcluir(c);return}const li=e.target.closest('li[data-i]');if(!li)return;const c=conns[+li.dataset.i];map.flyToBounds(L.latLngBounds([[byId[c.a].lat,byId[c.a].lng],[byId[c.b].lat,byId[c.b].lng]]),{padding:[120,120],duration:1.2});openEditor(+li.dataset.i)};
 legend.innerHTML=LV.slice(1).map((v,i)=>`<div><span class="lv" style="width:${10+(i+1)*7}px;height:${Math.max(2,v.w)}px;opacity:${.35+(i+1)*.13}"></span>${i+1} · ${v.t}</div>`).join('')+'<div><span class="lv" style="width:14px;height:14px;border-radius:50%;background:none;border:2px solid var(--gold)"></span>Igreja · tracejado = congregação</div>';
 
 fCity.onchange=()=>{const v=fCity.value;if(!v)return;const ns=v==='all'?NODES:NODES.filter(n=>n.cidade===v);map.flyToBounds(L.latLngBounds(ns.map(n=>[n.lat,n.lng])),{padding:[80,80],maxZoom:15,duration:1.4});fCity.value=''};
@@ -204,12 +227,39 @@ bTour.onclick=async()=>{if(touring)return;touring=true;bTour.textContent='Animan
 // dados
 bExport.onclick=async()=>{const t=JSON.stringify(conns.map(c=>({de:byId[c.a].nome,para:byId[c.b].nome,...c})),null,1);ioText.value=t;io.hidden=false;try{await navigator.clipboard.writeText(t);hint.hidden=false;hint.textContent='Dados copiados.';setTimeout(()=>{if(!mode)hint.hidden=true},2000)}catch(e){}};
 bImport.onclick=()=>{ioText.value='';io.hidden=false;ioText.focus()};
-ioOk.onclick=()=>{try{const d=JSON.parse(ioText.value);if(!Array.isArray(d))throw 0;conns=d.filter(c=>byId[c.a]&&byId[c.b]).map(c=>({a:c.a,b:c.b,l:Math.min(5,Math.max(1,+c.l||3)),o:c.o||''}));save();drawArcs();io.hidden=true}catch(e){ioText.value='Formato inválido. Cole os dados copiados por "Copiar dados".'}};
+ioOk.onclick=async()=>{let d;try{d=JSON.parse(ioText.value);if(!Array.isArray(d))throw 0}catch(e){ioText.value='Formato inválido. Cole os dados copiados por "Copiar dados".';return}io.hidden=true;await importar(d)};
 ioClose.onclick=()=>io.hidden=true;
-bReset.onclick=()=>{conns=EXEMPLOS.map(([a,b,l,o])=>({a,b,l,o}));save();drawArcs()};
-bClear.onclick=()=>{conns=[];save();drawArcs()};
+async function importar(lista){if(papel!=='diretoria'){aviso('Só a diretoria pode importar.');return}
+  const rows=lista.filter(c=>byId[c.a]&&byId[c.b]&&c.a!==c.b).map(c=>toRow({a:c.a,b:c.b,l:Math.min(5,Math.max(1,+c.l||3)),o:c.o||''}));
+  if(!rows.length){aviso('Nada para enviar.');return}
+  const {error}=await sb.from('conexoes').upsert(rows,{onConflict:'igreja_a,igreja_b'});
+  if(error){aviso('Erro ao enviar: '+error.message,8000);return}
+  aviso(rows.length+' conexões enviadas ao banco.');await carregar()}
+bMigrate.onclick=async()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!Array.isArray(d)||!d.length){aviso('Não há conexões salvas neste navegador.');return}
+  await importar(d);localStorage.setItem(KEY+'-enviado',new Date().toISOString())};
+
+// ===== Login =====
+function atualizaAuth(){authOut.hidden=!!user;authIn.hidden=!user;
+  const nomes={diretoria:'Diretoria',presidente:'Presidente de UMP',visitante:'Visitante (sem edição)',anonimo:'Visitante (sem edição)'};
+  if(user)authWho.textContent=`${user.email} · ${nomes[papel]||papel}`;
+  const pode=papel==='diretoria'||papel==='presidente';bConn.hidden=!pode;bImport.hidden=papel!=='diretoria';
+  bMigrate.hidden=!(papel==='diretoria'&&localStorage.getItem(KEY)&&!localStorage.getItem(KEY+'-enviado'));
+  if(!pode){stopConnect();closeEditor()}}
+async function lerPerfil(){papel='anonimo';minhaIgreja=null;
+  if(user){const {data}=await sb.from('perfis').select('papel,umps(igreja_id)').eq('user_id',user.id).maybeSingle();
+    papel=data?.papel||'visitante';minhaIgreja=data?.umps?.igreja_id||null}
+  atualizaAuth()}
+authGo.onclick=async()=>{const email=authEmail.value.trim();if(!email){authMsg.textContent='Digite seu e-mail.';return}
+  authGo.disabled=true;authMsg.textContent='Enviando…';
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:false}});
+  authGo.disabled=false;authMsg.textContent=error?('Não foi possível enviar: '+(/not allowed|signups/i.test(error.message)?'este e-mail não está cadastrado. Peça acesso à diretoria.':error.message)):'Enviamos um link para o seu e-mail. Abra-o neste navegador.'};
+authEmail.onkeydown=e=>{if(e.key==='Enter')authGo.click()};
+authOutBtn.onclick=async()=>{await sb.auth.signOut()};
+sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if((u&&u.id)===(user&&user.id)&&ev!=='SIGNED_IN')return;user=u;authMsg.textContent='';lerPerfil()});
 
 map.fitBounds(L.latLngBounds(NODES.filter(n=>n.cidade!=='Itapira').map(n=>[n.lat,n.lng])),innerWidth>700?{paddingTopLeft:[370,40],paddingBottomRight:[40,40]}:{padding:[30,30]});
 drawArcs();
+atualizaAuth();carregar();
 }
 </script></body></html>
